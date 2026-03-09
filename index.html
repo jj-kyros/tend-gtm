@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tend — GTM Plan</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --bg: #FAFAF8;
+  --surface: #FFFFFF;
+  --border: rgba(0,0,0,0.08);
+  --fg: #1A1A1A;
+  --fg-secondary: #5A5A5A;
+  --fg-muted: #8A8A8A;
+  --accent: #2A5CFF;
+  --accent-soft: rgba(42,92,255,0.08);
+  --green: #1DB954;
+  --orange: #f59e0b;
+  --purple: #8b5cf6;
+}
+
+body {
+  font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+  line-height: 1.6;
+  padding: 40px 24px;
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+/* Notes Sidebar */
+.notes-panel {
+  position: fixed;
+  right: 0;
+  top: 0;
+  width: 320px;
+  height: 100vh;
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  padding: 24px;
+  overflow-y: auto;
+  box-shadow: -4px 0 20px rgba(0,0,0,0.05);
+  z-index: 100;
+  transform: translateX(0);
+  transition: transform 0.3s ease;
+}
+
+.notes-panel.collapsed {
+  transform: translateX(280px);
+}
+
+@media (max-width: 900px) {
+  .notes-panel.collapsed {
+    transform: translateY(100%);
+  }
+}
+
+.notes-toggle {
+  position: absolute;
+  left: -40px;
+  top: 20px;
+  width: 40px;
+  height: 40px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-right: none;
+  border-radius: 8px 0 0 8px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+}
+
+.notes-header {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--fg);
+  margin-bottom: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.notes-list {
+  list-style: none;
+  margin-bottom: 16px;
+}
+
+.note-item {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 12px;
+  font-size: 13px;
+}
+
+.note-item .note-author {
+  font-weight: 600;
+  color: var(--accent);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 4px;
+}
+
+.note-item .note-time {
+  font-size: 10px;
+  color: var(--fg-muted);
+  margin-bottom: 8px;
+}
+
+.note-item .note-text {
+  color: var(--fg-secondary);
+  line-height: 1.5;
+}
+
+.note-input {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px;
+  font-size: 13px;
+  font-family: inherit;
+  resize: vertical;
+  min-height: 80px;
+  margin-bottom: 8px;
+}
+
+.note-input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.note-author-input {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 13px;
+  font-family: inherit;
+  margin-bottom: 8px;
+}
+
+.note-submit {
+  width: 100%;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.note-submit:hover {
+  background: #1a4ae0;
+}
+
+/* Mobile: Full-screen modal */
+@media (max-width: 900px) {
+  .notes-panel {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    border-left: none;
+    border-radius: 0;
+    transform: translateY(100%);
+    transition: transform 0.3s ease;
+    z-index: 1000;
+    opacity: 0;
+    pointer-events: none;
+  }
+  
+  .notes-panel.open {
+    transform: translateY(0);
+    opacity: 1;
+    pointer-events: auto;
+  }
+  
+  .notes-panel .notes-toggle {
+    position: absolute;
+    right: 16px;
+    top: 16px;
+    left: auto;
+    bottom: auto;
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--fg);
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  
+  .notes-header {
+    margin-top: 48px;
+  }
+  
+  .notes-panel {
+    padding: 24px;
+  }
+}
+
+/* Floating button when panel is closed on mobile */
+.notes-fab {
+  display: none;
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: none;
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 4px 20px rgba(42,92,255,0.3);
+  font-size: 24px;
+  cursor: pointer;
+  z-index: 999;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (max-width: 900px) {
+  .notes-fab {
+    display: flex;
+  }
+  
+  .notes-panel .notes-toggle {
+    display: flex;
+  }
+}
+
+h1 { font-size: 32px; font-weight: 600; margin-bottom: 8px; letter-spacing: -0.5px; }
+h2 { font-size: 20px; font-weight: 600; margin: 48px 0 20px; color: var(--fg); border-bottom: 1px solid var(--border); padding-bottom: 12px; }
+h3 { font-size: 14px; font-weight: 600; margin: 28px 0 12px; color: var(--fg-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+
+p { margin-bottom: 16px; color: var(--fg-secondary); }
+.lead { font-size: 17px; color: var(--fg-secondary); margin-bottom: 32px; }
+
+.hero-goal {
+  background: linear-gradient(135deg, var(--accent-soft), rgba(139,92,246,0.08));
+  border: 1px solid rgba(42,92,255,0.15);
+  border-radius: 16px;
+  padding: 40px;
+  text-align: center;
+  margin: 32px 0;
+}
+.hero-goal .big-number { font-size: 64px; font-weight: 700; color: var(--fg); letter-spacing: -2px; }
+.hero-goal .subtext { font-size: 18px; color: var(--fg-secondary); margin-top: 8px; }
+.hero-goal .timeline { font-size: 13px; color: var(--accent); margin-top: 4px; font-weight: 600; letter-spacing: 0.5px; }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px;
+  margin-bottom: 16px;
+}
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin: 20px 0;
+}
+
+.stat {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 20px 16px;
+  text-align: center;
+}
+
+.stat-value { font-size: 28px; font-weight: 700; color: var(--fg); }
+.stat-label { font-size: 12px; color: var(--fg-muted); margin-top: 4px; }
+
+.list { list-style: none; }
+.list li {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.list li:last-child { border-bottom: none; }
+.list-label { color: var(--fg-secondary); font-size: 14px; }
+.list-value { font-weight: 500; }
+
+.tag {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 100px;
+  font-size: 12px;
+  font-weight: 500;
+}
+.tag-green { background: rgba(29,185,84,0.1); color: var(--green); }
+.tag-orange { background: rgba(245,158,11,0.1); color: var(--orange); }
+.tag-blue { background: var(--accent-soft); color: var(--accent); }
+.tag-purple { background: rgba(139,92,246,0.1); color: var(--purple); }
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  margin: 16px 0;
+}
+.table th, .table td {
+  text-align: left;
+  padding: 14px 12px;
+  border-bottom: 1px solid var(--border);
+}
+.table th { color: var(--fg-muted); font-weight: 500; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+.highlight-box {
+  background: var(--accent-soft);
+  border: 1px solid rgba(42,92,255,0.15);
+  border-radius: 12px;
+  padding: 24px;
+  margin: 24px 0;
+}
+.highlight-box p { color: var(--fg); margin: 0; }
+
+.divider { height: 1px; background: var(--border); margin: 48px 0; }
+
+ol { padding-left: 20px; margin: 16px 0; }
+ol li { margin-bottom: 12px; color: var(--fg-secondary); }
+ol li strong { color: var(--fg); }
+
+.pricing-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin: 24px 0;
+}
+
+.pricing-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px;
+  text-align: center;
+}
+
+.pricing-card.featured { border-color: var(--accent); }
+.pricing-card.special { border-color: var(--orange); position: relative; }
+.pricing-card.special::before {
+  content: 'MARCH ONLY';
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--orange);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 4px 12px;
+  border-radius: 100px;
+  letter-spacing: 0.5px;
+}
+
+.pricing-name { font-size: 13px; color: var(--fg-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+.pricing-amount { font-size: 32px; font-weight: 700; }
+.pricing-period { font-size: 14px; color: var(--fg-muted); }
+.pricing-desc { font-size: 13px; color: var(--fg-muted); margin-top: 12px; }
+
+.footer { text-align: center; color: var(--fg-muted); font-size: 12px; padding: 48px 0 24px; }
+
+@media (max-width: 600px) {
+  body { padding: 24px 16px; }
+  .stat-grid { grid-template-columns: repeat(2, 1fr); }
+  .pricing-grid { grid-template-columns: 1fr; }
+  .hero-goal .big-number { font-size: 48px; }
+}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<h1>Tend</h1>
+<p class="lead">Go-to-Market Plan — Q2 2026 | Kyros AI Consultancy</p>
+
+<div class="card" style="text-align: center; padding: 20px;">
+  <a href="https://tend.team" target="_blank" style="font-size: 18px; font-weight: 600; color: var(--accent); text-decoration: none;">🔗 tend.team</a>
+</div>
+
+<div class="hero-goal">
+  <div class="big-number">$10-20M</div>
+  <div class="subtext">Kyros Revenue Target (2026)</div>
+  <div class="timeline">90-DAY SPRINT — MARCH / APRIL / MAY</div>
+</div>
+
+<div class="card" style="background: rgba(139,92,246,0.06); border-color: rgba(139,92,246,0.2); margin-bottom: 32px;">
+  <h3 style="margin-top: 0; color: var(--purple);">Kyros Context</h3>
+  <ul class="list" style="margin: 0;">
+    <li><span class="list-label">Mandate from Hayden</span> <span class="list-value">$10-20M from AI consultancy this year</span></li>
+    <li><span class="list-label">Market Opportunity</span> <span class="list-value">97% want AI, &lt;3% know how to implement</span></li>
+    <li><span class="list-label">Accountability Date</span> <span class="list-value">June 1, 2026</span></li>
+    <li><span class="list-label">Team</span> <span class="list-value">Jony, Jakeh, Thomas (lead) + Will (support)</span></li>
+    <li style="border: none;"><span class="list-label">Expectation</span> <span class="list-value">Close deals, not just open doors. 100% completion.</span></li>
+  </ul>
+</div>
+
+<h2>📋 Executive Summary</h2>
+
+<h3>The Product</h3>
+<p><strong>Fractional AI operations for growing businesses.</strong> We embed with your team and run your AI automations — scheduling, follow-ups, invoicing, customer comms. 24/7, managed for you.</p>
+
+<h3>The Brand</h3>
+<p><strong>Tend</strong> is the single entry point. Scalable name, works nationally. Kyros stays in the background for high-ticket consulting upsells.</p>
+
+<h3>The Funnel</h3>
+<div class="card">
+  <ul class="list">
+    <li><span class="list-label">Entry</span> <span class="list-value">tend.team</span></li>
+    <li><span class="list-label">Booking</span> <span class="list-value">cal.com/clawdbotdfw/15min</span></li>
+    <li><span class="list-label">Upsell</span> <span class="list-value">Kyros Consulting ($25K+)</span></li>
+  </ul>
+</div>
+
+<div class="divider"></div>
+
+<h2>💰 Pricing</h2>
+
+<div class="pricing-grid">
+  <div class="pricing-card special">
+    <div class="pricing-name">DFW Install</div>
+    <div class="pricing-amount">$3,000</div>
+    <div class="pricing-desc">On-site hardware install in Dallas-Fort Worth. Limited time offer.</div>
+  </div>
+  <div class="pricing-card featured">
+    <div class="pricing-name">Deploy</div>
+    <div class="pricing-amount">$5,000</div>
+    <div class="pricing-desc">Full remote deployment, configuration, integration, training.</div>
+  </div>
+  <div class="pricing-card">
+    <div class="pricing-name">Partner</div>
+    <div class="pricing-amount">$10,000<span class="pricing-period">/mo</span></div>
+    <div class="pricing-desc">20 hrs/month. Ongoing optimization, expansion, support.</div>
+  </div>
+</div>
+
+<h3>Upsell Engine</h3>
+<div class="card">
+  <ul class="list">
+    <li><span class="list-label">Kyros Consulting</span> <span class="list-value">$25K–$100K+</span></li>
+    <li><span class="list-label">When</span> <span class="list-value">Client needs custom AI builds or enterprise work</span></li>
+    <li><span class="list-label">How</span> <span class="list-value">Natural upsell during Partner engagement</span></li>
+  </ul>
+</div>
+
+<div class="divider"></div>
+
+<h2>🎯 How We Close</h2>
+
+<h3>Sales Process</h3>
+<div class="card">
+  <ul class="list">
+    <li><span class="list-label">1. Lead In</span> <span class="list-value">Paid ads, outbound, referrals → tend.team</span></li>
+    <li><span class="list-label">2. Book Call</span> <span class="list-value">15-min discovery via Cal.com</span></li>
+    <li><span class="list-label">3. Discovery</span> <span class="list-value">Identify pain points, workflows, urgency</span></li>
+    <li><span class="list-label">4. Proposal</span> <span class="list-value">Same day. Deploy or Partner package.</span></li>
+    <li><span class="list-label">5. Close</span> <span class="list-value">Stripe payment. Kickoff within 48hrs.</span></li>
+    <li style="border: none;"><span class="list-label">6. Upsell</span> <span class="list-value">Partner → Kyros Consulting ($25K+)</span></li>
+  </ul>
+</div>
+
+<h3>Closing Principles</h3>
+<ol>
+  <li><strong>Speed kills hesitation</strong> — Proposal same day. Follow-up within 24hrs.</li>
+  <li><strong>Show, don't tell</strong> — Live demo of AI in action during the call.</li>
+  <li><strong>Urgency is real</strong> — DFW March special. Limited spots. Price goes up.</li>
+  <li><strong>Solve the pain</strong> — Focus on their #1 bottleneck, not features.</li>
+  <li><strong>100% close or learn</strong> — Every "no" gets a reason. Iterate fast.</li>
+</ol>
+
+<h3>Objection Handling</h3>
+<table class="table">
+  <thead>
+    <tr><th>Objection</th><th>Response</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>"Too expensive"</td><td>How much is a missed lead worth? What's your cost per hour of admin?</td></tr>
+    <tr><td>"Need to think about it"</td><td>What specifically? Let's address it now. Price goes up next month.</td></tr>
+    <tr><td>"Already have tools"</td><td>We connect to your tools. This runs them for you, 24/7.</td></tr>
+    <tr><td>"Not sure it works for us"</td><td>Let me show you exactly how it works for [their industry].</td></tr>
+  </tbody>
+</table>
+
+<div class="divider"></div>
+
+<h2>📊 The Math</h2>
+
+<h3>Revenue Targets</h3>
+<div class="stat-grid">
+  <div class="stat">
+    <div class="stat-value">$10M</div>
+    <div class="stat-label">90-Day Goal</div>
+  </div>
+  <div class="stat">
+    <div class="stat-value">$3.33M</div>
+    <div class="stat-label">Per Month</div>
+  </div>
+  <div class="stat">
+    <div class="stat-value">$833K</div>
+    <div class="stat-label">Per Week</div>
+  </div>
+  <div class="stat">
+    <div class="stat-value">$119K</div>
+    <div class="stat-label">Per Day</div>
+  </div>
+</div>
+
+<h3>Deal Flow Required</h3>
+<table class="table">
+  <thead>
+    <tr><th>Scenario</th><th>Avg Deal</th><th>Deals Needed</th><th>/Month</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Deploy Only</td><td>$5K</td><td>2,000</td><td>667</td></tr>
+    <tr><td>Deploy → Partner</td><td>$25K</td><td>400</td><td>133</td></tr>
+    <tr><td>Blended + Kyros</td><td>$50K</td><td>200</td><td>67</td></tr>
+  </tbody>
+</table>
+
+<div class="highlight-box">
+  <p><strong>Target: 67 deals/month at $50K blended average.</strong> That's ~17/week or 2-3/day. Aggressive but achievable with premium positioning + outbound.</p>
+</div>
+
+<h3>Required Ad Spend</h3>
+<div class="stat-grid">
+  <div class="stat">
+    <div class="stat-value">$500</div>
+    <div class="stat-label">Target CAC</div>
+  </div>
+  <div class="stat">
+    <div class="stat-value">100:1</div>
+    <div class="stat-label">LTV:CAC</div>
+  </div>
+  <div class="stat">
+    <div class="stat-value">$100K</div>
+    <div class="stat-label">Monthly Spend</div>
+  </div>
+  <div class="stat">
+    <div class="stat-value">$3.3K</div>
+    <div class="stat-label">Daily Budget</div>
+  </div>
+</div>
+
+<table class="table">
+  <thead>
+    <tr><th>Phase</th><th>Daily</th><th>Monthly</th><th>Expected Deals</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Week 1-2 (Test)</td><td>$500</td><td>$7K</td><td>5-10</td></tr>
+    <tr><td>Week 3-4 (Scale)</td><td>$1,500</td><td>$21K</td><td>20-30</td></tr>
+    <tr><td>Month 2</td><td>$3,000</td><td>$90K</td><td>50-70</td></tr>
+    <tr><td>Month 3</td><td>$5,000</td><td>$150K</td><td>80-100</td></tr>
+  </tbody>
+</table>
+
+<div class="divider"></div>
+
+<h2>📈 Market Analysis</h2>
+
+<h3>DFW Demographics</h3>
+<div class="stat-grid">
+  <div class="stat">
+    <div class="stat-value">7.81M</div>
+    <div class="stat-label">Population</div>
+  </div>
+  <div class="stat">
+    <div class="stat-value">$87K</div>
+    <div class="stat-label">Median Income</div>
+  </div>
+  <div class="stat">
+    <div class="stat-value">40K+</div>
+    <div class="stat-label">SMBs</div>
+  </div>
+  <div class="stat">
+    <div class="stat-value">300%</div>
+    <div class="stat-label">AI Search ↑ YoY</div>
+  </div>
+</div>
+
+<h3>Target Industries</h3>
+<table class="table">
+  <thead>
+    <tr><th>Industry</th><th>Businesses</th><th>Ticket Potential</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Professional Services</td><td>19,004</td><td><span class="tag tag-purple">$50K+</span></td></tr>
+    <tr><td>Healthcare / Dental</td><td>11,225</td><td><span class="tag tag-purple">$50K+</span></td></tr>
+    <tr><td>Legal</td><td>3,500+</td><td><span class="tag tag-purple">$75K+</span></td></tr>
+    <tr><td>Real Estate</td><td>Growing</td><td><span class="tag tag-green">$25K+</span></td></tr>
+    <tr><td>Home Services</td><td>Fragmented</td><td><span class="tag tag-green">$15K+</span></td></tr>
+  </tbody>
+</table>
+
+<div class="divider"></div>
+
+<h2>🎯 Campaign Architecture</h2>
+
+<h3>Channel Mix</h3>
+<table class="table">
+  <thead>
+    <tr><th>Channel</th><th>% Budget</th><th>Role</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Google Ads (Search)</td><td>40%</td><td>High-intent capture</td></tr>
+    <tr><td>Meta (FB/IG)</td><td>30%</td><td>Awareness + retargeting</td></tr>
+    <tr><td>LinkedIn</td><td>20%</td><td>B2B decision makers</td></tr>
+    <tr><td>YouTube</td><td>10%</td><td>Authority building</td></tr>
+  </tbody>
+</table>
+
+<h3>Current Status</h3>
+<div class="card">
+  <ul class="list">
+    <li><span class="list-label">Google Ads</span> <span class="tag tag-green">🟢 LIVE</span></li>
+    <li><span class="list-label">Meta Ads</span> <span class="tag tag-orange">🟡 PREPARING</span></li>
+    <li><span class="list-label">LinkedIn</span> <span class="tag tag-blue">⏳ NEXT</span></li>
+    <li><span class="list-label">Outbound</span> <span class="tag tag-blue">⏳ NEXT</span></li>
+  </ul>
+</div>
+
+<h3>Outbound (Parallel Track)</h3>
+<div class="card">
+  <ul class="list">
+    <li><span class="list-label">Cold Email</span> <span class="list-value">1,000/day</span></li>
+    <li><span class="list-label">LinkedIn Outreach</span> <span class="list-value">100/day</span></li>
+    <li><span class="list-label">Strategic Partnerships</span> <span class="list-value">10/month</span></li>
+    <li><span class="list-label">DFW Events</span> <span class="list-value">2-4/month</span></li>
+  </ul>
+</div>
+
+<div class="divider"></div>
+
+<h2>📅 90-Day Haydeneline</h2>
+
+<table class="table">
+  <thead>
+    <tr><th>Week</th><th>Focus</th><th>Target</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>1-2</td><td>Site live, ads at $500/day, test hooks</td><td>10 qualified calls</td></tr>
+    <tr><td>3-4</td><td>Scale to $1.5K/day, launch outbound</td><td>30 calls, 10 closes</td></tr>
+    <tr><td>5-8</td><td>$3K/day ads, full outbound engine</td><td>100 closes ($2M)</td></tr>
+    <tr><td>9-12</td><td>$5K/day, Kyros upsells kicking in</td><td>150+ closes ($8M cumulative)</td></tr>
+  </tbody>
+</table>
+
+<div class="divider"></div>
+
+<h2>✅ Why We Win</h2>
+
+<ol>
+  <li><strong>Single brand, clear story</strong> — Tend is the entry. No confusion. One funnel.</li>
+  <li><strong>Premium = serious clients</strong> — $5K+ filters out tire-kickers. Quality over quantity.</li>
+  <li><strong>Kyros upsell = massive LTV</strong> — Deploy opens doors. Partner builds trust. Kyros closes $50K+ deals.</li>
+  <li><strong>DFW local play</strong> — March-only install offer creates urgency and local differentiation.</li>
+  <li><strong>We iterate fast</strong> — AI creative tools, rapid deployment, data-driven decisions.</li>
+</ol>
+
+<div class="highlight-box">
+  <p><strong>Bottom line:</strong> $270K ad spend over 90 days. If we hit $10M, that's 37:1 ROAS. Even at $5M, it's 18:1. The math works.</p>
+</div>
+
+<div class="divider"></div>
+
+<h2>🔗 Resources</h2>
+
+<div class="card">
+  <ul class="list">
+    <li><span class="list-label">Website</span> <a href="https://tend.team" target="_blank" style="color: var(--accent); text-decoration: none; font-weight: 500;">tend.team</a></li>
+    <li><span class="list-label">Booking</span> <a href="https://cal.com/clawdbotdfw/15min" target="_blank" style="color: var(--accent); text-decoration: none; font-weight: 500;">cal.com/clawdbotdfw/15min</a></li>
+    <li style="border: none;"><span class="list-label">Creative Research</span> <a href="https://tend-creative.surge.sh" target="_blank" style="color: var(--accent); text-decoration: none; font-weight: 500;">tend-creative.surge.sh</a></li>
+  </ul>
+</div>
+
+<div class="divider"></div>
+
+<h2>📊 Weekly Reporting</h2>
+
+<p>Report to Hayden every Monday with revenue impact. Even if $0, show the pipeline and progress.</p>
+
+<h3>Report Template</h3>
+<div class="card">
+  <ul class="list">
+    <li><span class="list-label">Revenue Closed (Week)</span> <span class="list-value">$___</span></li>
+    <li><span class="list-label">Revenue Closed (Cumulative)</span> <span class="list-value">$___</span></li>
+    <li><span class="list-label">Pipeline Value</span> <span class="list-value">$___</span></li>
+    <li><span class="list-label">Calls Booked</span> <span class="list-value">___</span></li>
+    <li><span class="list-label">Calls Completed</span> <span class="list-value">___</span></li>
+    <li><span class="list-label">Proposals Sent</span> <span class="list-value">___</span></li>
+    <li><span class="list-label">Ad Spend</span> <span class="list-value">$___</span></li>
+    <li><span class="list-label">CAC</span> <span class="list-value">$___</span></li>
+    <li style="border: none;"><span class="list-label">Next Week Focus</span> <span class="list-value">___</span></li>
+  </ul>
+</div>
+
+<h3>Revenue Attribution Tracking</h3>
+<table class="table">
+  <thead>
+    <tr><th>Source</th><th>Leads</th><th>Calls</th><th>Closed</th><th>Revenue</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Google Ads</td><td>—</td><td>—</td><td>—</td><td>$0</td></tr>
+    <tr><td>Meta Ads</td><td>—</td><td>—</td><td>—</td><td>$0</td></tr>
+    <tr><td>Outbound</td><td>—</td><td>—</td><td>—</td><td>$0</td></tr>
+    <tr><td>Referral</td><td>—</td><td>—</td><td>—</td><td>$0</td></tr>
+    <tr><td>DFW Meetup</td><td>—</td><td>—</td><td>—</td><td>$0</td></tr>
+    <tr><td><strong>Total</strong></td><td><strong>—</strong></td><td><strong>—</strong></td><td><strong>—</strong></td><td><strong>$0</strong></td></tr>
+  </tbody>
+</table>
+
+<div style="height: 40px;"></div>
+
+<!-- Floating Action Button (Mobile) -->
+<button class="notes-fab" id="notesFab" onclick="openNotes()">📝</button>
+
+<!-- Notes Sidebar / Modal -->
+<div class="notes-panel" id="notesPanel">
+  <div class="notes-toggle" onclick="closeNotes()">✕</div>
+  
+  <div class="notes-header">
+    <span>Team Notes</span>
+    <span style="font-size: 11px; color: var(--fg-muted);" id="noteCount">0 notes</span>
+  </div>
+  
+  <ul class="notes-list" id="notesList">
+    <!-- Notes will be added here -->
+  </ul>
+  
+  <div style="border-top: 1px solid var(--border); padding-top: 16px;">
+    <input type="text" class="note-author-input" id="noteAuthor" placeholder="Your name" />
+    <textarea class="note-input" id="noteText" placeholder="Add a note or comment..."></textarea>
+    <button class="note-submit" onclick="addNote()">Add Note</button>
+  </div>
+</div>
+
+<script>
+  // Notes functionality with localStorage
+  const STORAGE_KEY = 'tend-gtm-notes';
+  
+  function loadNotes() {
+    const notes = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    renderNotes(notes);
+  }
+  
+  function saveNotes(notes) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
+  }
+  
+  function renderNotes(notes) {
+    const list = document.getElementById('notesList');
+    const count = document.getElementById('noteCount');
+    
+    list.innerHTML = notes.map((note, i) => `
+      <li class="note-item">
+        <div class="note-author">${note.author}</div>
+        <div class="note-time">${note.time}</div>
+        <div class="note-text">${note.text}</div>
+      </li>
+    `).join('');
+    
+    count.textContent = notes.length + ' note' + (notes.length !== 1 ? 's' : '');
+  }
+  
+  function addNote() {
+    const author = document.getElementById('noteAuthor').value.trim() || 'Anonymous';
+    const text = document.getElementById('noteText').value.trim();
+    
+    if (!text) return;
+    
+    const notes = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    notes.unshift({
+      author: author,
+      text: text,
+      time: new Date().toLocaleString()
+    });
+    
+    saveNotes(notes);
+    renderNotes(notes);
+    
+    document.getElementById('noteText').value = '';
+  }
+  
+  function openNotes() {
+    const panel = document.getElementById('notesPanel');
+    const fab = document.getElementById('notesFab');
+    panel.classList.add('open');
+    panel.classList.remove('collapsed');
+    if (window.innerWidth <= 900) {
+      fab.style.display = 'none';
+    }
+  }
+  
+  function closeNotes() {
+    const panel = document.getElementById('notesPanel');
+    const fab = document.getElementById('notesFab');
+    panel.classList.remove('open');
+    panel.classList.add('collapsed');
+    if (window.innerWidth <= 900) {
+      fab.style.display = 'flex';
+    }
+  }
+  
+  function toggleNotes() {
+    const panel = document.getElementById('notesPanel');
+    if (panel.classList.contains('open')) {
+      closeNotes();
+    } else {
+      openNotes();
+    }
+  }
+  
+  // Load notes on page load
+  loadNotes();
+  
+  // Start collapsed on mobile, open on desktop
+  if (window.innerWidth <= 900) {
+    document.getElementById('notesPanel').classList.add('collapsed');
+  }
+</script>
+
+</body>
+</html>
